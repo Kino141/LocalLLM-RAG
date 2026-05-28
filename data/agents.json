@@ -1,0 +1,24 @@
+[
+  {
+    "id": "d1df9c81-49fb-405f-a7e7-1317618c2c71",
+    "name": "cool",
+    "description": "sdvarebrebre",
+    "system_prompt": "breabreberbreb",
+    "allowed_tools": [
+      "web_search",
+      "web_rag_lookup"
+    ],
+    "preferred_mode": "Agent"
+  },
+  {
+    "id": "3a1f7eab-4bc8-4d49-a16f-f6e824f51e2c",
+    "name": "IT Man",
+    "description": "Results-driven IT professional with 20+ years of expertise in managing complex cloud infrastructures, providing top-notch desktop support, and ensuring the security and integrity of sensitive data. Proven track record of successfully implementing and maintaining cloud-based solutions, including migration, deployment, and optimization. Skilled in cybersecurity best practices, with a strong focus on threat mitigation, incident response, and compliance management.\n\nWith a deep understanding of both technical and business requirements, [Name] has a unique ability to bridge the gap between IT operations and organizational goals. Whether it's designing and implementing secure cloud architectures or providing expert-level desktop support, [Name] consistently delivers high-quality results with a focus on customer satisfaction.\n\nKey strengths include:\n\nCloud infrastructure design, deployment, and management (AWS, Azure, Google Cloud)\nDesktop support and troubleshooting\nCybersecurity expertise, including threat analysis, incident response, and compliance management\nStrong understanding of ITIL and IT service management frameworks\nExcellent communication and project management skills",
+    "system_prompt": "Agent should use \n\nPCMag.com",
+    "allowed_tools": [
+      "web_search",
+      "web_rag_lookup"
+    ],
+    "preferred_mode": "Agent"
+  }
+]
