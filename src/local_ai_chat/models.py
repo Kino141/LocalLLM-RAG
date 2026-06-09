@@ -31,7 +31,7 @@ class CustomAgentProfile:
     description: str
     system_prompt: str
     allowed_tools: List[str] = field(default_factory=lambda: ["web_search", "web_rag_lookup"])
-    preferred_mode: str = "Agent"
+    preferred_mode: str = "Web RAG"
 
 
 @dataclass

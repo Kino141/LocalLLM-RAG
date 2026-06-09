@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import List, Optional, Tuple
 
-from .agent import AgentService
 from .config import AppConfig
 from .models import CustomAgentProfile
 from .ollama_client import OllamaClient
@@ -28,12 +27,10 @@ class ChatService:
         config: AppConfig,
         ollama_client: OllamaClient,
         rag_pipeline: WebRagPipeline,
-        agent_service: AgentService,
     ) -> None:
         self.config = config
         self.ollama_client = ollama_client
         self.rag_pipeline = rag_pipeline
-        self.agent_service = agent_service
 
     def ask(
         self,
@@ -43,8 +40,6 @@ class ChatService:
         agent: Optional[CustomAgentProfile] = None,
     ) -> str:
         """Dispatch request to selected mode implementation."""
-        if mode == "Agent":
-            return self.agent_service.run(user_message, history, agent=agent)
         if mode == "Web RAG":
             return self._ask_with_web_rag(user_message, history, agent=agent)
         return self._ask_plain(user_message, history, agent=agent)
