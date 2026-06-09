@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 from pathlib import Path
 from typing import List, Optional
 from uuid import uuid4
@@ -10,7 +12,26 @@ from uuid import uuid4
 from .models import CustomAgentProfile
 
 DEFAULT_TOOLS = ["web_search", "web_rag_lookup"]
-VALID_MODES = ("Plain", "Web RAG", "Agent")
+VALID_MODES = ("Plain", "Web RAG")
+LEGACY_AGENTS_PATH = Path(__file__).resolve().parents[2] / "data" / "agents.json"
+
+
+def default_agents_path() -> Path:
+    """User-local path for saved agents (outside the project directory)."""
+    data_home = os.environ.get("XDG_DATA_HOME")
+    base = Path(data_home) if data_home else Path.home() / ".local" / "share"
+    return base / "local_ai_chat" / "agents.json"
+
+
+def migrate_legacy_agents(storage_path: Path) -> None:
+    """Move agents from the old in-project file to the user-local store once."""
+    if storage_path.exists() or not LEGACY_AGENTS_PATH.exists():
+        return
+    storage_path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(LEGACY_AGENTS_PATH), str(storage_path))
+    legacy_dir = LEGACY_AGENTS_PATH.parent
+    if legacy_dir.exists() and not any(legacy_dir.iterdir()):
+        legacy_dir.rmdir()
 
 
 class AgentStore:
@@ -52,7 +73,7 @@ class AgentStore:
             name: Display name (must be unique).
             description: Short summary shown in the UI.
             system_prompt: Instructions injected as the system message.
-            allowed_tools: Tool names enabled for Agent mode.
+            allowed_tools: Legacy tool list kept for saved-agent compatibility.
             preferred_mode: Default chat mode when this agent is selected.
             agent_id: Existing id to update; omit to create a new agent.
         """
@@ -66,7 +87,7 @@ class AgentStore:
         if not tools:
             tools = list(DEFAULT_TOOLS)
 
-        mode = preferred_mode if preferred_mode in VALID_MODES else "Agent"
+        mode = preferred_mode if preferred_mode in VALID_MODES else "Web RAG"
 
         agents = self.list_agents()
         for existing in agents:
@@ -156,9 +177,9 @@ class AgentStore:
     def _from_dict(data: dict) -> CustomAgentProfile:
         tools = data.get("allowed_tools") or list(DEFAULT_TOOLS)
         tools = [tool for tool in tools if tool in DEFAULT_TOOLS] or list(DEFAULT_TOOLS)
-        mode = data.get("preferred_mode", "Agent")
+        mode = data.get("preferred_mode", "Web RAG")
         if mode not in VALID_MODES:
-            mode = "Agent"
+            mode = "Web RAG"
         return CustomAgentProfile(
             id=str(data.get("id", uuid4())),
             name=str(data.get("name", "Unnamed")),

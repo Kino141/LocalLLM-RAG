@@ -1,7 +1,6 @@
 """Application configuration models."""
 
-from dataclasses import dataclass, field
-from typing import List
+from dataclasses import dataclass
 
 
 @dataclass
@@ -19,8 +18,5 @@ class AppConfig:
     system_prompt: str = (
         "You are a helpful AI assistant. Use provided context when relevant. "
         "Cite source URLs when you used external content."
-    )
-    allowed_tools: List[str] = field(
-        default_factory=lambda: ["web_search", "web_rag_lookup"]
     )
 

@@ -21,8 +21,13 @@ warnings.filterwarnings(
 )
 warnings.filterwarnings("ignore", category=UserWarning, module=r"gradio\.components\.dropdown")
 
-from src.local_ai_chat.agent import AgentService
-from src.local_ai_chat.agent_store import AgentStore, DEFAULT_TOOLS, VALID_MODES
+from src.local_ai_chat.agent_store import (
+    AgentStore,
+    DEFAULT_TOOLS,
+    VALID_MODES,
+    default_agents_path,
+    migrate_legacy_agents,
+)
 from src.local_ai_chat.chat_service import ChatService
 from src.local_ai_chat.config import AppConfig
 from src.local_ai_chat.ollama_client import OllamaClient
@@ -33,7 +38,8 @@ from src.local_ai_chat.web_search import WebSearchService
 
 ChatHistory = List[Dict[str, str]]
 ChatPairs = List[Tuple[str, str]]
-AGENTS_PATH = Path(__file__).resolve().parent / "data" / "agents.json"
+AGENTS_PATH = default_agents_path()
+migrate_legacy_agents(AGENTS_PATH)
 CREATE_NEW_LABEL = "— Create new agent —"
 
 
@@ -99,17 +105,10 @@ def build_chat_service() -> ChatService:
         ingest_service=web_ingest_service,
         rag_store=rag_store,
     )
-    agent_service = AgentService(
-        config=config,
-        ollama_client=ollama_client,
-        web_search_service=web_search_service,
-        web_rag_pipeline=rag_pipeline,
-    )
     return ChatService(
         config=config,
         ollama_client=ollama_client,
         rag_pipeline=rag_pipeline,
-        agent_service=agent_service,
     )
 
 
@@ -205,7 +204,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
         unique_models.append(embed_default)
 
     with gr.Blocks(title="Local LLM Web RAG Chat") as demo:
-        gr.Markdown("# Local AI Chat (Ollama + Internet RAG + Custom Agents)")
+        gr.Markdown("# Local AI Chat (Ollama + Internet RAG)")
 
         with gr.Tabs():
             with gr.Tab("Chat"):
@@ -269,14 +268,9 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     placeholder="You are a research assistant. Be concise and cite sources.",
                     lines=6,
                 )
-                agent_tools = gr.CheckboxGroup(
-                    choices=DEFAULT_TOOLS,
-                    value=list(DEFAULT_TOOLS),
-                    label="Enabled tools (Agent mode)",
-                )
                 agent_preferred_mode = gr.Dropdown(
                     choices=list(VALID_MODES),
-                    value="Agent",
+                    value="Web RAG",
                     label="Preferred chat mode",
                     allow_custom_value=False,
                 )
@@ -293,11 +287,9 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
             agent = agent_store.get_by_id(agent_id)
             if not agent:
                 return "_Agent not found._"
-            tools = ", ".join(agent.allowed_tools) or "none"
             return (
                 f"**{agent.name}** — {agent.description or 'No description'}\n\n"
-                f"- Preferred mode: `{agent.preferred_mode}`\n"
-                f"- Tools: `{tools}`"
+                f"- Preferred mode: `{agent.preferred_mode}`"
             )
 
         def on_agent_selected(agent_id: str):
@@ -356,8 +348,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     "",
                     "",
                     "",
-                    list(DEFAULT_TOOLS),
-                    "Agent",
+                    "Web RAG",
                     _builder_pick_update(CREATE_NEW_LABEL),
                 )
             for agent in agent_store.list_agents():
@@ -367,7 +358,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                         agent.name,
                         agent.description,
                         agent.system_prompt,
-                        agent.allowed_tools,
                         agent.preferred_mode,
                         _builder_pick_update(pick_name),
                     )
@@ -376,8 +366,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                 "",
                 "",
                 "",
-                list(DEFAULT_TOOLS),
-                "Agent",
+                "Web RAG",
                 _builder_pick_update(CREATE_NEW_LABEL),
             )
 
@@ -388,8 +377,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                 "",
                 "",
                 "",
-                list(DEFAULT_TOOLS),
-                "Agent",
+                "Web RAG",
                 _builder_pick_update(CREATE_NEW_LABEL),
                 "Ready to create a new agent.",
                 _agent_dropdown_update(""),
@@ -400,7 +388,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
             name: str,
             description: str,
             system_prompt: str,
-            tools: List[str],
             preferred_mode: str,
         ):
             """Create or update an agent and refresh dropdowns."""
@@ -409,7 +396,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     name=name,
                     description=description,
                     system_prompt=system_prompt,
-                    allowed_tools=tools,
+                    allowed_tools=list(DEFAULT_TOOLS),
                     preferred_mode=preferred_mode,
                     agent_id=agent_id or None,
                 )
@@ -419,7 +406,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     profile.name,
                     profile.description,
                     profile.system_prompt,
-                    profile.allowed_tools,
                     profile.preferred_mode,
                     _builder_pick_update(profile.name),
                     msg,
@@ -431,7 +417,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     name,
                     description,
                     system_prompt,
-                    tools,
                     preferred_mode,
                     gr.update(),
                     f"**Error:** {exc}",
@@ -451,8 +436,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     "",
                     "",
                     "",
-                    list(DEFAULT_TOOLS),
-                    "Agent",
+                    "Web RAG",
                     _builder_pick_update(safe_pick),
                     "**Error:** Could not delete agent.",
                     gr.update(),
@@ -496,7 +480,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                 agent_name,
                 agent_description,
                 agent_system_prompt,
-                agent_tools,
                 agent_preferred_mode,
                 builder_pick,
             ],
@@ -508,7 +491,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                 agent_name,
                 agent_description,
                 agent_system_prompt,
-                agent_tools,
                 agent_preferred_mode,
                 builder_pick,
                 builder_status,
@@ -522,7 +504,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                 agent_name,
                 agent_description,
                 agent_system_prompt,
-                agent_tools,
                 agent_preferred_mode,
             ],
             outputs=[
@@ -530,7 +511,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                 agent_name,
                 agent_description,
                 agent_system_prompt,
-                agent_tools,
                 agent_preferred_mode,
                 builder_pick,
                 builder_status,
@@ -545,7 +525,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                 agent_name,
                 agent_description,
                 agent_system_prompt,
-                agent_tools,
                 agent_preferred_mode,
                 builder_pick,
                 builder_status,

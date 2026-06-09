@@ -1,17 +1,15 @@
-# Local AI Chat (Ollama + Internet RAG + Agent)
+# Local AI Chat (Ollama + Internet RAG)
 
 Class-based local AI web app with:
 - Ollama-powered chat + embeddings
 - Internet retrieval-augmented generation (query-time web RAG)
-- Tool-using agent mode
 - Gradio web UI
 
 ## Features
 
 - `Plain` mode: normal local LLM chat
 - `Web RAG` mode: searches web, fetches pages, chunks + embeds text, retrieves top context, answers with sources
-- `Agent` mode: model selects one tool (`web_search` or `web_rag_lookup`) and answers from tool output
-- Custom agent builder (save personas with prompts/tools) and agent selector on chat page
+- Custom agent builder (save personas with custom prompts) and agent selector on chat page
 - Modular architecture with separated classes/services and commented methods
 
 ## Project structure
@@ -23,10 +21,9 @@ Class-based local AI web app with:
 - `src/local_ai_chat/web_ingest.py` - web content fetch/cleanup
 - `src/local_ai_chat/rag_store.py` - in-memory vector store
 - `src/local_ai_chat/rag_pipeline.py` - end-to-end retrieval pipeline
-- `src/local_ai_chat/agent.py` - tool-using agent orchestrator
 - `src/local_ai_chat/chat_service.py` - mode-based chat dispatcher
 - `src/local_ai_chat/agent_store.py` - JSON persistence for custom agents
-- `data/agents.json` - saved agents (created at runtime)
+- `~/.local/share/local_ai_chat/agents.json` - saved agents (user-local, not in the repo)
 
 ## Prerequisites
 
@@ -52,11 +49,11 @@ Open: `http://localhost:7860`
 ## Custom agents
 
 1. Open the **Agent Builder** tab.
-2. Enter name, description, system prompt, enabled tools, and preferred mode.
+2. Enter name, description, system prompt, and preferred mode.
 3. Click **Save agent**.
 4. On the **Chat** tab, pick your agent from **Custom Agent** and send messages.
 
-Agents are stored in `data/agents.json` and survive restarts.
+Agents are stored in `~/.local/share/local_ai_chat/agents.json` (or `$XDG_DATA_HOME/local_ai_chat/agents.json`) and survive restarts. They are not part of the project directory.
 
 ## Configuration
 
