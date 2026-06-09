@@ -217,7 +217,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     info="Optional persona/instructions created on the Agent Builder tab.",
                     allow_custom_value=True,
                 )
-                agent_info = gr.Markdown("")
                 mode = gr.Radio(
                     choices=list(VALID_MODES),
                     value="Web RAG",
@@ -280,25 +279,12 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
                     new_agent_btn = gr.Button("New / clear form")
                 builder_status = gr.Markdown("")
 
-        def show_agent_info(agent_id: str) -> str:
-            """Render markdown summary for selected custom agent."""
-            if not agent_id:
-                return "_Using default system prompt._"
-            agent = agent_store.get_by_id(agent_id)
-            if not agent:
-                return "_Agent not found._"
-            return (
-                f"**{agent.name}** — {agent.description or 'No description'}\n\n"
-                f"- Preferred mode: `{agent.preferred_mode}`"
-            )
-
         def on_agent_selected(agent_id: str):
-            """When chat agent changes, show info and apply preferred mode."""
+            """When chat agent changes, apply preferred mode."""
             resolved_id = _resolve_agent_id(agent_id)
             agent = agent_store.get_by_id(resolved_id) if resolved_id else None
             mode_value = agent.preferred_mode if agent else "Web RAG"
             return (
-                show_agent_info(resolved_id),
                 gr.update(value=mode_value),
                 _agent_dropdown_update(resolved_id),
             )
@@ -449,7 +435,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
         custom_agent.change(
             on_agent_selected,
             inputs=[custom_agent],
-            outputs=[agent_info, mode, custom_agent],
+            outputs=[mode, custom_agent],
         )
         msg.submit(on_submit, inputs=submit_inputs, outputs=submit_outputs)
         send.click(on_submit, inputs=submit_inputs, outputs=submit_outputs)
@@ -461,7 +447,6 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
             agent = agent_store.get_by_id(resolved) if resolved else None
             mode_value = agent.preferred_mode if agent else "Web RAG"
             return (
-                show_agent_info(resolved),
                 _agent_dropdown_update(resolved),
                 gr.update(value=mode_value),
             )
@@ -469,7 +454,7 @@ def build_ui(chat_service: ChatService) -> gr.Blocks:
         demo.load(
             on_app_load,
             inputs=[custom_agent],
-            outputs=[agent_info, custom_agent, mode],
+            outputs=[custom_agent, mode],
         )
 
         builder_pick.change(
